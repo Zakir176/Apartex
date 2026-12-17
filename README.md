@@ -37,34 +37,36 @@
 ## 🚀 Vision & Key Features
 
 ### 💎 For Guests
-- **🔍 Smart Search**: Find the perfect stay using advanced filtering and location-based discovery.
-- **📅 Real-time Booking**: Instant confirmation with checking-in/out date validation.
-- **🏆 Loyalty Rewards**: Earn points on every stay to unlock exclusive tiers and rewards.
-- **💖 Wishlist**: Curate your dream vacation list with a single click.
+- **🔍 Smart Search & Map Discovery**: Filter apartments, hotels, lodges, and guest houses by location, price, capacity, property type, amenities, and interactive Leaflet map bounds.
+- **🛏️ Multi-Property & Room Selection**: Book entire apartments or specific room types (Standard, Deluxe, Suite, Chalet) with unit-level availability.
+- **📅 Real-time Booking**: Instant confirmation with check-in/out date validation and multi-currency display (USD / ZMW).
+- **🏆 Loyalty Rewards & Referrals**: Earn points across Bronze, Silver, Gold, and Platinum tiers, redeem points at checkout, and share referral codes.
+- **⭐ Verified Reviews & Wishlist**: Leave verified reviews with photo attachments and curate a saved wishlist.
 
 ### 📊 For Property Owners
-- **🏠 Listing Management**: Create and manage detailed property profiles with image support.
+- **🏠 Multi-Property & Room Management**: Manage apartments, hotels, lodges, and guest houses with room inventory, map location picker, blocked dates, and photo uploads.
 - **🛎️ Walk-in POS Desk**: Record instant offline walk-in or phone guest arrivals with real-time date availability checking & overlap prevention.
-- **📄 Printable QR Receipts**: Generate official branded PDF receipts featuring scannable QR verification codes for guest check-ins.
-- **📈 Advanced Analytics**: Track revenue, occupancy rates, and booking trends at a glance.
-- **💰 Payout Tracking**: Transparent history of earnings and payout statuses.
-- **🛡️ Secure Access**: Role-based authentication ensuring data privacy.
+- **📄 Printable QR Receipts & Verification**: Generate official branded receipts featuring scannable QR verification codes (`/bookings/verify/:id`) for guest check-ins.
+- **📈 Advanced Analytics & CSV Export**: Track revenue, ADR, RevPAR, occupancy rates, daily check-ins/check-outs (`Today at a Glance`), and export financial CSV reports.
+- **💰 Payout Tracking**: Transparent history of earnings and Mobile Money (MTN/Airtel) or bank transfer payout requests.
+- **🛡️ Secure Access**: Role-based JWT authentication separating guest and owner portals.
 
 ---
 
 ## 🛠️ Tech Stack & Architecture
 
 ### Backend (FastAPI)
-- **FastAPI**: Asynchronous Python framework for high-throughput APIs.
-- **SQLAlchemy 2.0**: Modern ORM for flexible database modeling.
-- **JWT Auth**: Secure token-based authentication with refresh cycles.
-- **Pydantic**: Robust data validation and serialization.
+- **FastAPI**: High-performance Python API framework with OpenAPI documentation.
+- **SQLAlchemy 2.0 + Alembic**: Modern ORM and versioned database migrations.
+- **JWT Auth**: Token-based authentication with access & refresh token cycles (`bcrypt` password hashing).
+- **Pydantic v2**: Schema validation and serialization.
 
 ### Frontend (Vue 3)
-- **Vue.js 3 + Vite**: Lightning-fast development and optimized build pipeline.
-- **Pinia**: Centralized state management for complex reactive data.
-- **PrimeVue**: High-quality UI component library.
-- **Vanilla CSS**: Bespoke premium styling with glassmorphism and smooth transitions.
+- **Vue.js 3 + Vite**: Composition API SPA with fast HMR and production bundling.
+- **Pinia**: Centralized state management (`auth`, `apartments`, `bookings`, `dashboard`, `loyalty`, `wishlist`, `currency`, `theme`).
+- **Tailwind CSS + PrimeVue**: Utility-first styling paired with PrimeVue UI components and `@vueuse/motion` animations.
+- **Leaflet + Chart.js + QRCode**: Interactive maps/location picker, host revenue charts, and scannable receipt QR codes.
+- **PWA Support**: Web app manifest and Service Worker (`public/sw.js`).
 
 ---
 
@@ -73,7 +75,7 @@ We maintain high standards for code quality and security. For a detailed breakdo
 
 - 🏗️ **[Architecture Overview](./docs/ARCHITECTURE.md)** - Deep dive into tech stack and data flow.
 - 🗄️ **[Database Schema](./docs/DATABASE.md)** - Visual and technical breakdown of the data model.
-- 🗺️ **[Project Roadmap](./docs/ROADMAP.md)** - Our vision for future phases.
+- 🗺️ **[Project Roadmap](./docs/ROADMAP.md)** & **[V2 Roadmap](./docs/V2/ROADMAP.md)** - Product milestones and upcoming phases.
 - 🤝 **[Contributing Guide](./CONTRIBUTING.md)** - How to get involved with the project.
 
 ---
@@ -93,6 +95,7 @@ We maintain high standards for code quality and security. For a detailed breakdo
    python -m venv venv
    source venv/bin/activate # or venv\Scripts\activate
    pip install -r requirements.txt
+   # Create backend/.env with SECRET_KEY=<strong-random-key>
    uvicorn main:app --reload
    ```
 

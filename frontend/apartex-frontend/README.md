@@ -1,15 +1,15 @@
 # Apartex Frontend
 
-Vue.js 3 frontend application for the Apartex apartment booking platform.
+Vue.js 3 + Vite + Tailwind CSS + PrimeVue frontend (PWA) for the Apartex multi-property booking and Front Office POS platform.
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-- Node.js 16 or higher
-- npm or yarn package manager
+- Node.js 18 or higher
+- `npm`
 
-### Installation
+### Installation & Running
 
 1. **Install dependencies**:
    ```bash
@@ -20,8 +20,7 @@ Vue.js 3 frontend application for the Apartex apartment booking platform.
    ```bash
    npm run dev
    ```
-
-   The application will be available at `http://localhost:8080` (or the port specified by Vite)
+   The app runs on `http://localhost:8080` and proxies `/api` requests to `http://127.0.0.1:8000` (configured in `vite.config.js`).
 
 3. **Build for production**:
    ```bash
@@ -37,215 +36,129 @@ Vue.js 3 frontend application for the Apartex apartment booking platform.
 
 ```
 apartex-frontend/
+├── public/
+│   ├── logo.svg
+│   ├── manifest.json            # PWA web manifest
+│   ├── placeholder-apartment.png
+│   └── sw.js                    # Service Worker
 ├── src/
-│   ├── api/                    # API client functions
-│   │   ├── index.js           # API configuration
-│   │   ├── auth.js             # Authentication API
-│   │   ├── apartments.js       # Apartments API
-│   │   ├── bookings.js         # Bookings API
-│   │   ├── dashboard.js        # Dashboard API
-│   │   ├── loyalty.js          # Loyalty API
-│   │   └── uploads.js          # Uploads API
-│   ├── components/             # Vue components
-│   │   ├── apartments/        # Apartment-related components
-│   │   │   ├── ApartmentList.vue
-│   │   │   └── SearchBar.vue
-│   │   ├── common/            # Common/shared components
-│   │   │   ├── NavBar.vue
-│   │   │   └── AppFooter.vue
-│   │   ├── dashboard/         # Dashboard components
+│   ├── api/                     # Axios API modules
+│   │   ├── index.js             # Axios client & JWT refresh interceptors
+│   │   ├── auth.js
+│   │   ├── apartments.js
+│   │   ├── availability.js
+│   │   ├── bookings.js
+│   │   ├── dashboard.js
+│   │   ├── loyalty.js
+│   │   ├── reviews.js
+│   │   ├── uploads.js
+│   │   └── wishlist.js
+│   ├── components/
+│   │   ├── apartments/
+│   │   │   └── ApartmentList.vue
+│   │   ├── common/
+│   │   │   └── NavBar.vue
+│   │   ├── dashboard/
 │   │   │   ├── ApartmentManager.vue
 │   │   │   ├── OwnerStatsCard.vue
 │   │   │   ├── PayoutHistoryTable.vue
 │   │   │   └── RevenueChart.vue
 │   │   ├── ApartmentCard.vue
+│   │   ├── AvailabilityCalendar.vue
 │   │   ├── BookingForm.vue
-│   │   └── DebugState.vue
+│   │   ├── LocationPicker.vue   # Interactive Leaflet coordinate picker
+│   │   ├── MapComponent.vue     # Interactive Leaflet discovery map
+│   │   ├── OwnerSideNav.vue
+│   │   ├── RoomCard.vue
+│   │   └── WalkInBookingModal.vue  # Front Office POS modal + printable QR receipt
+│   ├── composables/
+│   │   └── useCountUp.js
 │   ├── router/
-│   │   └── index.js           # Vue Router configuration
-│   ├── stores/                # Pinia state management
-│   │   ├── index.js           # Store configuration
-│   │   ├── auth.js            # Authentication store
-│   │   ├── apartments.js     # Apartments store
-│   │   ├── bookings.js        # Bookings store
-│   │   ├── dashboard.js       # Dashboard store
-│   │   ├── loyalty.js         # Loyalty store
-│   │   └── theme.js           # Theme store
-│   ├── utils/                 # Utility functions
-│   │   ├── errorHandler.js    # Error handling utilities
-│   │   └── toast.js           # Toast notification utilities
-│   ├── views/                 # Page views
-│   │   ├── HomeView.vue       # Home page
-│   │   ├── ApartmentsView.vue # Apartments listing
+│   │   └── index.js             # Vue Router with guest/renter/owner guards
+│   ├── stores/                  # Pinia stores
+│   │   ├── index.js
+│   │   ├── auth.js
+│   │   ├── apartments.js
+│   │   ├── bookings.js
+│   │   ├── currency.js          # USD / ZMW currency conversion & formatting
+│   │   ├── dashboard.js
+│   │   ├── loyalty.js
+│   │   ├── theme.js
+│   │   └── wishlist.js
+│   ├── utils/
+│   │   ├── errorHandler.js
+│   │   └── toast.js
+│   ├── views/
+│   │   ├── HomeView.vue
+│   │   ├── LandingView.vue
+│   │   ├── HostLandingView.vue
+│   │   ├── HelpView.vue
+│   │   ├── ApartmentsView.vue
 │   │   ├── ApartmentDetailView.vue
+│   │   ├── CheckoutView.vue
 │   │   ├── BookingsView.vue
-│   │   ├── DashboardView.vue  # Owner dashboard
+│   │   ├── BookingVerifyView.vue   # Public QR receipt verification page
 │   │   ├── LoyaltyView.vue
-│   │   ├── LoginView.vue
-│   │   ├── RegisterView.vue
-│   │   ├── OwnerLoginView.vue
-│   │   ├── OwnerRegisterView.vue
+│   │   ├── WishlistView.vue
+│   │   ├── ProfileView.vue
+│   │   ├── LoginView.vue           # Shared renter (/login) & owner (/owner/login)
+│   │   ├── RegisterView.vue        # Shared renter (/register) & owner (/owner/register)
 │   │   ├── OwnerHomeView.vue
+│   │   ├── OwnerTodayView.vue      # Daily check-ins, check-outs & current guests
+│   │   ├── DashboardView.vue
 │   │   ├── OwnerApartmentsView.vue
 │   │   ├── OwnerBookingsView.vue
 │   │   ├── OwnerPayoutsView.vue
-│   │   ├── ProfileView.vue
-│   │   ├── WishlistView.vue
-│   │   ├── TestView.vue
 │   │   └── NotFoundView.vue
-│   ├── App.vue                # Root component
-│   └── main.js                # Application entry point
-├── index.html                 # HTML template
-├── package.json               # Dependencies and scripts
-└── vite.config.js            # Vite configuration
+│   ├── App.vue
+│   └── main.js
+├── index.html
+├── package.json
+├── tailwind.config.js
+├── postcss.config.js
+├── vercel.json
+└── vite.config.js
 ```
 
 ## 🛠️ Tech Stack
 
-- **Vue.js 3** - Progressive JavaScript framework
-- **Vite** - Next generation frontend tooling
-- **Vue Router** - Official router for Vue.js
-- **Pinia** - State management library
-- **PrimeVue** - UI component library
-- **Axios** - HTTP client for API requests
-- **date-fns** - Date utility library
-- **Sass** - CSS preprocessor
+- **Vue.js 3** (Composition API) & **Vite**
+- **Vue Router 4** & **Pinia**
+- **Tailwind CSS** + **PrimeVue 3** + **PrimeIcons** + **Sass**
+- **Axios** — HTTP client with JWT request/refresh interceptors
+- **Leaflet** (`@vue-leaflet/vue-leaflet`) — Interactive property maps & coordinate picker
+- **Chart.js** — Owner revenue & trend charts
+- **QRCode** — Printable walk-in receipt verification codes
+- **@vueuse/motion** & **vue3-lottie** — Motion transitions and animations
+- **date-fns** — Date formatting & calculations
 
-## 📱 Features
+## 🔌 API Configuration & Environment Variables
 
-### Guest Features
-- 🔍 Search and filter apartments
-- 📅 View apartment details and availability
-- 🏠 Book apartments
-- 💎 View and redeem loyalty rewards
-- 👤 User profile management
-- ❤️ Wishlist functionality
+`src/api/index.js` defaults to `/api` (which Vite proxies to `http://127.0.0.1:8000` in development).
 
-### Owner Features
-- 🏠 Manage apartment listings
-- 📊 Dashboard with analytics
-- 💰 View payout history
-- 📈 Revenue charts and statistics
-- 📅 Manage bookings
-- 🖼️ Upload apartment images
+For production deployments (e.g., Vercel), set `VITE_API_BASE_URL` in your environment or `.env`:
 
-## 🔌 API Configuration
-
-The frontend communicates with the backend API. Configure the API base URL in `src/api/index.js` or through environment variables.
-
-Default API endpoint: `http://localhost:8000`
-
-## 🎨 Styling
-
-The application uses:
-- **PrimeVue** components for UI elements
-- **Sass** for custom styling
-- **Inter** font family (Google Fonts)
-
-## 🔐 Authentication
-
-Authentication is handled through:
-- JWT tokens stored in localStorage
-- Axios interceptors for automatic token injection
-- Pinia store for authentication state management
+```env
+VITE_API_BASE_URL=https://your-api-domain.example.com/api
+```
 
 ## 📦 Available Scripts
 
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm run serve` - Serve with vue-cli-service (legacy)
+- `npm run dev` — Start Vite development server (`http://localhost:8080`)
+- `npm run serve` — Alias for `vite`
+- `npm run build` — Build production bundle to `dist/`
+- `npm run preview` — Preview production build locally
 
-## 🏗️ State Management
+## 🛣️ Routing Summary
 
-State is managed using Pinia stores:
-- **auth** - User authentication state
-- **apartments** - Apartment listings and filters
-- **bookings** - User bookings
-- **dashboard** - Owner dashboard data
-- **loyalty** - Loyalty points and rewards
-- **theme** - Application theme settings
-
-## 🛣️ Routing
-
-Routes are configured in `src/router/index.js`. The application includes:
-
-- Public routes: Home, Apartments, Login, Register
-- Protected routes: Bookings, Profile, Wishlist, Loyalty
-- Owner routes: Dashboard, Owner Apartments, Owner Bookings, Payouts
-
-## 🔧 Configuration
-
-### Vite Configuration
-
-Vite configuration is in `vite.config.js`. It includes:
-- Vue plugin configuration
-- Development server settings
-- Build options
-
-### Environment Variables
-
-Create a `.env` file for environment-specific variables:
-
-```env
-VITE_API_BASE_URL=http://localhost:8000
-```
-
-Access in code via `import.meta.env.VITE_API_BASE_URL`
+- **Public**: `/`, `/landing`, `/host`, `/help`, `/apartments`, `/apartments/:id`, `/bookings/verify/:id`, `/login`, `/register`, `/owner/login`, `/owner/register`
+- **Renter (Auth Required)**: `/checkout`, `/bookings`, `/loyalty`, `/wishlist`, `/profile`
+- **Owner (Auth Required)**: `/owner`, `/owner/today`, `/dashboard`, `/owner/apartments`, `/owner/bookings`, `/owner/payouts`, `/profile`
 
 ## 🚀 Deployment
 
-### Build for Production
-
-```bash
-npm run build
-```
-
-The build output will be in the `dist/` directory.
-
-### Deploy to Vercel
-
-The application is configured for Vercel deployment. The frontend is available at `https://apartex.vercel.app`.
-
-### Static Hosting
-
-You can deploy the `dist/` folder to any static hosting service:
-- Netlify
-- Vercel
-- GitHub Pages
-- AWS S3 + CloudFront
-- Any other static hosting provider
-
-## 🐛 Debugging
-
-- Use Vue DevTools browser extension
-- Check browser console for errors
-- Use the DebugState component for state inspection
-- Check network tab for API requests
-
-## 📝 Code Style
-
-- Follow Vue 3 Composition API best practices
-- Use Pinia for state management
-- Keep components focused and reusable
-- Use TypeScript-style JSDoc comments where helpful
-
-## 🔄 Development Workflow
-
-1. Make changes to components/services
-2. Hot module replacement (HMR) will update automatically
-3. Test in browser
-4. Check console for errors
-5. Build and test production build before deploying
+Configured for **Vercel** via `vercel.json` (SPA fallback rewrite to `/index.html`). Make sure `VITE_API_BASE_URL` is configured in Vercel project settings before deploying.
 
 ## 📄 License
 
-MIT License - see the main [LICENSE](../../LICENSE) file for details.
-
-## 🔗 Related Documentation
-
-- [Vue.js Documentation](https://vuejs.org/)
-- [Vite Documentation](https://vitejs.dev/)
-- [Pinia Documentation](https://pinia.vuejs.org/)
-- [PrimeVue Documentation](https://primevue.org/)
-- [Vue Router Documentation](https://router.vuejs.org/)
+MIT License — see [LICENSE](../../LICENSE).

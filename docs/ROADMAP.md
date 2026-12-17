@@ -1,59 +1,59 @@
 # 🗺️ Apartex Product Roadmap
 
-This roadmap outlines the future direction of the Apartex platform. Our goal is to evolve from a premium booking engine into a comprehensive hospitality ecosystem.
+This roadmap tracks completed milestones and future priorities for the Apartex platform. For V2-specific planning, see [docs/V2/ROADMAP.md](./V2/ROADMAP.md).
 
 ---
 
-## 🟢 Phase 1: Foundation (Current)
-*Focus on core booking functionality and owner tools.*
+## 🟢 Phase 1: Foundation (Completed)
+*Core booking functionality, loyalty, and owner management tools.*
 
-- [x] **Core API**: Robust FastAPI backend with JWT authentication.
-- [x] **Apartment Management**: CRUD operations for property owners.
-- [x] **Booking Engine**: Real-time availability and reservation logic.
-- [x] **Loyalty System**: Basic points earning and reward redemption.
-- [x] **Owner Dashboard**: Revenue tracking and payout history.
-- [x] **Responsive UI**: Glassmorphism design with Vue 3.
-
----
-
-## 🟡 Phase 2: Enhanced Experience (Next)
-*Improving usability and adding essential features.*
-
-- [ ] **💳 Payment Integration**: Official Stripe/PayPal integration for secure transactions.
-- [ ] **📧 Notification System**: Email/SMS alerts for booking confirmations and reminders.
-- [ ] **⭐ Advanced Reviews**: Image uploads in reviews and verified stay badges.
-- [ ] **🔍 Map Integration**: Interactive map search using Mapbox or Google Maps.
-- [ ] **📱 PWA Support**: Transform the web app into a Progressive Web App for better mobile access.
+- [x] **Core API**: FastAPI backend with JWT access/refresh authentication.
+- [x] **Property Management**: Full CRUD for property owners with image uploads.
+- [x] **Booking Engine**: Real-time availability checking, date blocking, and concurrency locks.
+- [x] **Loyalty & Referrals**: Multi-tier points system (Bronze–Platinum), checkout point redemption, milestone rewards, and shareable referral codes.
+- [x] **Owner Dashboard**: Revenue, ADR, RevPAR, occupancy trends, payout history, and financial CSV export.
+- [x] **Modern UI**: Vue 3 + Tailwind CSS + PrimeVue interface with dark/light theme support.
 
 ---
 
-## 🟠 Phase 3: Scaling & Connectivity (Future)
-*Expanding the platform's reach and professional tools.*
+## 🟢 Phase 2: Enhanced Experience & Multi-Property V2 (Mostly Completed)
+*Expanding beyond apartments and improving guest/host workflows.*
 
+- [x] **🏨 Multi-Property & Rooms**: Apartments, hotels, lodges, and guest houses with unit-level room types (`rooms` table).
+- [x] **🛎️ Walk-in POS Desk & QR Receipts**: Offline walk-in booking modal with printable QR verification receipts (`/bookings/verify/:id`).
+- [x] **⭐ Advanced Reviews**: Verified stay badges and review image attachments.
+- [x] **🗺️ Interactive Map Integration**: Leaflet map discovery, bounding-box search, and owner `LocationPicker`.
+- [x] **📱 PWA Support**: Web App Manifest and Service Worker (`public/sw.js`).
+- [x] **💱 Multi-Currency Display**: USD and ZMW currency switching (`currencyStore`).
+- [x] **🔄 Alembic Migrations**: Versioned database migration scripts in `backend/alembic/`.
+- [ ] **🐘 PostgreSQL Production Wiring**: Wire `settings.DATABASE_URL` in `backend/app/database.py` (currently hardcoded to SQLite).
+- [ ] **💳 Payment Integration**: Live Mobile Money (MTN/Airtel Zambia) and card payment verification.
+- [ ] **📧 Notification System**: WhatsApp/SMS/email alerts for booking confirmations and reminders.
+
+---
+
+## 🟠 Phase 3: Security Hardening, Scaling & Connectivity (Next)
+*Production readiness, real-time communication, and scale.*
+
+- [ ] **🛡️ Security Hardening**: Auth/ownership enforcement on all mutation endpoints, strict payout balance validation, safe image upload validation, XSS sanitization, CORS lockdown, and rate limiting.
 - [ ] **💬 Real-time Messaging**: In-app chat between guests and property owners.
-- [ ] **🌍 Localization**: Support for multiple languages and currencies.
-- [ ] **🔐 Social Login**: Integration with Google, Apple, and GitHub.
+- [ ] **🔐 Social Login**: Google and phone number sign-in.
 - [ ] **🤖 AI Price Optimization**: Dynamic pricing suggestions based on seasonal trends.
-- [ ] **🏢 Multi-property Accounts**: Enhanced tools for professional property managers.
+- [ ] **🏢 Multi-Property Teams**: Staff roles and front-desk accounts for larger hotels/lodges.
 
 ---
 
 ## 🔴 Phase 4: Ecosystem Expansion (Long-term)
 *Broadening the horizons of Apartex.*
 
-- [ ] **📱 Native Mobile Apps**: High-performance iOS and Android applications.
-- [ ] **🤝 Affiliate Program**: Referral system for guests and influencers.
-- [ ] **🛍️ Experiences Marketplace**: Booking tours and activities alongside apartments.
-- [ ] **🔌 Developer API**: Public API for third-party integrations.
+- [ ] **📱 Native Mobile Apps**: Dedicated iOS and Android applications.
+- [ ] **🛍️ Experiences Marketplace**: Tours, safaris, and activities alongside stays.
+- [ ] **🔌 Developer API**: Public partner API for channel managers and integrations.
 
 ---
 
 ## 🛠️ Technical Debt & Quality Goals
-- **Unit Testing**: Increase coverage to >80% for both frontend and backend.
-- **CI/CD**: Automate testing and deployment pipelines.
-- **Performance**: Optimize image loading and database queries.
-- **Accessibility**: Ensure WCAG 2.1 compliance across the frontend.
-
----
-
-*Note: This roadmap is a living document and will be updated as we progress and gather user feedback.*
+- **Automated Testing**: Consolidate `backend/tests/` under `pytest` and add frontend unit/E2E coverage.
+- **CI/CD**: Automate linting, tests, security audits, and deployments on pull requests.
+- **Performance**: Remove per-request `init_db()` overhead in `get_db()` and optimize aggregate queries.
+- **Accessibility**: Ensure WCAG 2.1 compliance across guest and owner views.

@@ -5,80 +5,86 @@ This document provides a high-level overview of the Apartex system architecture,
 ---
 
 ## 🛰️ System Context
-Apartex is a decoupled web application consisting of a modern frontend client and a high-performance RESTful API.
+Apartex is a decoupled full-stack web application consisting of a Vue 3 SPA/PWA frontend and a FastAPI REST API backend.
 
 ```mermaid
 graph LR
-    User((User/Owner)) --> Frontend[Vue.js Frontend]
-    Frontend -- REST API / JWT --> Backend[FastAPI Backend]
-    Backend --> DB[(SQLite/PostgreSQL)]
+    User((Guest / Owner)) --> Frontend[Vue 3 + Vite PWA]
+    Frontend -- REST API /api/* + JWT --> Backend[FastAPI Backend]
+    Backend --> DB[(SQLite Dev / PostgreSQL Prod)]
+    Backend --> Static[Static Uploads /static]
 ```
 
 ---
 
 ## 📱 Frontend Architecture (Vue 3)
 
-The frontend is built with **Vue 3** and **Vite**, prioritizing performance and developer experience.
+The frontend (`frontend/apartex-frontend/`) is built with **Vue 3** (Composition API), **Vite**, **Tailwind CSS**, and **PrimeVue**.
 
 ### 🧩 Core Modules
-- **Views**: Page-level components (e.g., `HomeView`, `DashboardView`).
-- **Components**: Reusable UI elements (e.g., `ApartmentCard`, `BookingForm`).
-- **Stores (Pinia)**: Centralized state management for Auth, Apartments, and Bookings.
-- **API Client (Axios)**: Abstracted service layer with interceptors for JWT handling.
-- **Router**: Role-based navigation guards (Guest vs. Owner).
+- **Views (`src/views/`)**: Page-level components for guests (`HomeView`, `LandingView`, `ApartmentsView`, `ApartmentDetailView`, `CheckoutView`, `BookingsView`, `LoyaltyView`, `WishlistView`, `ProfileView`, `BookingVerifyView`, `HostLandingView`, `HelpView`) and owners (`OwnerHomeView`, `OwnerTodayView`, `DashboardView`, `OwnerApartmentsView`, `OwnerBookingsView`, `OwnerPayoutsView`).
+- **Components (`src/components/`)**: Reusable UI components including `ApartmentCard`, `RoomCard`, `BookingForm`, `AvailabilityCalendar`, `WalkInBookingModal` (Front Office POS desk & printable QR receipt), `MapComponent`, `LocationPicker`, `OwnerSideNav`, and dashboard widgets (`ApartmentManager`, `OwnerStatsCard`, `PayoutHistoryTable`, `RevenueChart`).
+- **Stores (`src/stores/`)**: Pinia stores for `auth`, `apartments`, `bookings`, `dashboard`, `loyalty`, `wishlist`, `currency` (USD/ZMW), and `theme`.
+- **API Client (`src/api/`)**: Axios instance (`src/api/index.js`) defaulting to `/api` (or `VITE_API_BASE_URL`) with request/response interceptors for Bearer token injection and automatic refresh queuing on `401 Unauthorized`.
+- **Router (`src/router/index.js`)**: Role-based navigation guards distinguishing public guest routes, renter-only routes, owner-only routes, and the public QR verification route (`/bookings/verify/:id`).
+- **PWA (`public/manifest.json`, `public/sw.js`)**: Installable web app shell and Service Worker.
 
 ### 🔐 Authentication Flow
-1. User logs in via `LoginView`.
-2. Backend returns a JWT `access_token`.
-3. `authStore` saves the token in `localStorage` and application state.
-4. Axios Interceptor injects the token into the `Authorization` header for subsequent requests.
-5. If a `401 Unauthorized` response is received, the interceptor clears the token and redirects to the login page.
+1. User logs in via `LoginView` (renter at `/login`, owner at `/owner/login`).
+2. Backend (`POST /api/auth-enhanced/simple-login` or `/login`) validates credentials and returns a JWT `access_token` and `refresh_token`.
+3. `authStore` stores the access token in `localStorage` and loads the profile via `GET /api/auth-enhanced/me`.
+4. Axios request interceptor attaches `Authorization: Bearer <token>` to API calls.
+5. On `401 Unauthorized`, the response interceptor attempts token refresh via `POST /api/auth-enhanced/refresh` (if a refresh token is stored) or clears credentials and redirects to `/login` or `/owner/login`.
 
 ---
 
 ## ⚙️ Backend Architecture (FastAPI)
 
-The backend follows a layered architecture to separate concerns and ensure maintainability.
+The backend (`backend/`) follows a layered architecture mounted under the `/api` prefix in `main.py`:
 
 ### 📁 Layered Structure
-- **Routers**: Define API endpoints and handle request validation (via Pydantic).
-- **Services**: Contain business logic (e.g., calculating loyalty points, processing payouts).
-- **Models**: SQLAlchemy ORM definitions for database tables.
-- **Schemas**: Pydantic models for request/reponse serialization and validation.
-- **Core**: Global configuration, security utilities, and exception handlers.
+- **Routers (`app/routers/`)**:
+  - `/api/auth-enhanced` — Registration (with referral codes), login, refresh, profile read/update, logout.
+  - `/api/properties` (with hidden v1 alias `/api/apartments`) — Multi-property CRUD and search (city, price, capacity, property type, amenities, map bounding box).
+  - `/api/rooms` — Room-type CRUD for hotels, lodges, and guest houses.
+  - `/api/bookings` — Online bookings (with loyalty points redemption and `with_for_update()` locking), owner walk-in POS bookings, availability checks, booked-date calendar feed, and public QR verification (`/verify/{booking_id}`).
+  - `/api/availability` — Owner date blocking/unblocking (`BlockedDate`).
+  - `/api/loyalty` — Loyalty status, tiers, rewards list, reward redemption, and booking completion.
+  - `/api/dashboard` — Owner revenue/ADR/RevPAR/occupancy analytics, payout history/requests, and financial CSV export.
+  - `/api/reviews` — Verified guest reviews with optional image URLs.
+  - `/api/wishlist` — Authenticated user saved properties.
+  - `/api/upload` — Image upload endpoint (`POST /api/upload/images`), statically served at `/static`.
+- **Services (`app/services/`)**: Business logic for analytics (`dashboard_service.py`) and loyalty tiers/points/rewards (`loyalty_service.py`).
+- **Models (`app/models/`)**: SQLAlchemy 2.0 ORM models (`User`, `Property`, `Room`, `Booking`, `LoyaltyReward`, `Payout`, `Review`, `ReviewImage`, `Wishlist`, `ApartmentImage`, `BlockedDate`).
+- **Schemas (`app/schemas/`)**: Pydantic v2 request/response models.
+- **Core (`app/core/`)**: Environment-driven `Settings` (`config.py`) and password/JWT helpers (`security.py`).
+- **Migrations (`alembic/`)**: Alembic revision scripts for V2 schema evolution (`properties`, walk-in columns, `rooms`).
 
 ### 🗄️ Database Design
-The application uses **SQLAlchemy 2.0**. While SQLite is the default for development, it is designed to be compatible with PostgreSQL for production environments.
-
-#### Key Entities:
-- **User**: Guests and Owners (Role-based).
-- **Apartment**: Listings with metadata, pricing, and owner associations.
-- **Booking**: Reservation details, dates, and payment status.
-- **LoyaltyReward**: Points balance and redemption history.
-- **Review**: Guest-provided feedback and ratings.
+The application uses **SQLAlchemy 2.0** with **Alembic** migrations. SQLite is currently hardcoded in `app/database.py` for local development, while `app/core/config.py` declares `DATABASE_URL` and `psycopg2-binary` is included for PostgreSQL deployment. See [DATABASE.md](./DATABASE.md) for the full schema.
 
 ---
 
 ## 🛠️ Key Technical Decisions
 
-### 🎨 Glassmorphism UI
-We chose a bespoke **Vanilla CSS** approach for styling to achieve a premium "Glassmorphism" look that is difficult to replicate with standard utility-first frameworks without significant customization.
+### 🎨 Tailwind CSS + PrimeVue Design System
+The frontend combines **Tailwind CSS** utility classes with **PrimeVue** data/form components (`DataTable`, `Dialog`, `Tag`, `Skeleton`, `Password`), custom brand tokens (`src/assets/styles/global.css`), and `@vueuse/motion` transitions.
 
-### ⚡ Asynchronous Backend
-FastAPI's `async/await` support is leveraged to handle high-concurrency scenarios, especially useful for future real-time features like chat or live availability updates.
+### 🏨 Multi-Property & Unit-Level Room Model (V2)
+Apartex evolved from single-unit apartments to support four accommodation types (`apartment`, `hotel`, `lodge`, `guest_house`). Apartments are booked directly on `properties`, whereas multi-room properties attach `rooms` rows with `total_units` capacity tracking.
 
-### 🛡️ Enhanced Security
-Passwords are hashed using `bcrypt` with configurable rounds. JWT access and refresh tokens are implemented (`auth_enhanced.py`), with refresh handled via `/api/auth-enhanced/refresh`.
+### 🔒 Concurrency Control on Bookings
+`create_booking` and `create_walk_in_booking` use SQLAlchemy `.with_for_update()` row-level locks on `Property` (and `Room` when applicable) to serialize concurrent reservations in PostgreSQL and prevent double-bookings.
 
 ---
 
 ## 🚀 Deployment Strategy
-- **Frontend**: Built with `vite build`, deployed as a static site to Vercel (`apartex.vercel.app`).
-- **Backend**: FastAPI app served via Uvicorn; currently uses SQLite for simplicity, designed to move to PostgreSQL.
-- **Important**: All backend routes are mounted under the `/api` prefix (see `main.py`). The Vite dev server proxies `/api` → `http://127.0.0.1:8000` automatically, but **production builds have no proxy** — set `VITE_API_BASE_URL` to the deployed backend URL before building for Vercel.
+- **Frontend**: Built with `npm run build` (`vite build`) and deployed to Vercel (`apartex.vercel.app`) with SPA rewrites in `vercel.json`.
+- **Backend**: FastAPI app served via Uvicorn/Gunicorn. All API routes live under `/api`.
+- **Proxy vs. Production**: Vite proxies `/api` → `http://127.0.0.1:8000` in development (`vite.config.js`), whereas production builds require setting `VITE_API_BASE_URL` to the deployed backend API URL.
 
-## ✅ Current Status & Known Issues (last reviewed June 2026)
-- Backend boots cleanly, auto-migrates SQLite schema, and ships with seeded demo data.
-- Frontend production build is verified working (`npm run build` succeeds).
-- `backend/tests/` are manual smoke scripts (not pytest), and predate the `/api` prefix — update their `BASE_URL` usage before relying on them.
-- Postgres support is declared in `app/core/config.py` but not yet wired up — `app/database.py` is hardcoded to SQLite.
+## ✅ Current Status & Known Gaps (reviewed December 2026)
+- Backend runs cleanly with SQLite auto-initialization, Alembic migrations, and demo seed helpers (`app/scripts/seed_demo_data.py`).
+- `app/database.py` still hardcodes `sqlite:///./apartex.db` rather than reading `settings.DATABASE_URL` (wiring `settings.DATABASE_URL` is needed before switching to PostgreSQL).
+- `backend/tests/` contains both pytest-style test suites (`test_room_model.py`, `test_rooms_router.py`, `test_phase2_bookings.py`, `test_api_authorization.py`) and older standalone scripts.
+- Online checkout currently operates in free-booking mode (instant confirmation without an external payment gateway integration).

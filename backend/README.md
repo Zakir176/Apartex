@@ -1,18 +1,18 @@
 # Apartex Backend
 
-FastAPI-based backend API for the Apartex apartment booking platform.
+FastAPI-based REST API for the Apartex multi-property booking and Front Office POS platform.
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-- Python 3.8 or higher
-- pip (Python package manager)
-- PostgreSQL (optional, SQLite is used by default)
+- Python 3.10 or higher
+- `pip` (Python package manager)
+- SQLite (default for local development) or PostgreSQL (for production)
 
 ### Installation
 
-1. **Create a virtual environment** (recommended):
+1. **Create a virtual environment**:
    ```bash
    python -m venv venv
    source venv/bin/activate  # On Windows: venv\Scripts\activate
@@ -24,213 +24,176 @@ FastAPI-based backend API for the Apartex apartment booking platform.
    ```
 
 3. **Set up environment variables**:
-   
-   Create a `.env` file in the `backend` directory:
+
+   Create a `.env` file in `backend/` (`SECRET_KEY` is required — the app will refuse to start without it):
    ```env
    DATABASE_URL=sqlite:///./apartex.db
-   SECRET_KEY=your-secret-key-change-in-production
+   SECRET_KEY=replace-with-a-strong-random-secret
    ALGORITHM=HS256
    ACCESS_TOKEN_EXPIRE_MINUTES=30
    BCRYPT_ROUNDS=12
    ```
-   
-   For PostgreSQL:
-   ```env
-   DATABASE_URL=postgresql://user:password@localhost/apartex
+
+   > **Note:** `app/database.py` currently hardcodes `sqlite:///./apartex.db`. Update `app/database.py` to consume `settings.DATABASE_URL` when deploying with PostgreSQL.
+
+4. **Run database migrations (optional for fresh SQLite, required for schema upgrades)**:
+   ```bash
+   alembic upgrade head
    ```
 
-4. **Run the server**:
+5. **Run the server**:
    ```bash
    uvicorn main:app --reload
    ```
-   
-   Or with custom host/port:
-   ```bash
-   uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-   ```
 
-The API will be available at `http://localhost:8000`
+   The API will be available at `http://localhost:8000` (all REST endpoints are mounted under `/api`).
 
 ## 📚 API Documentation
 
 Once the server is running:
 - **Swagger UI**: `http://localhost:8000/docs`
 - **ReDoc**: `http://localhost:8000/redoc`
-- **API Root**: `http://localhost:8000/`
+- **Health Root**: `http://localhost:8000/`
 
 ## 🏗️ Project Structure
 
 ```
 backend/
+├── alembic/                    # Alembic database migrations
+│   ├── env.py
+│   └── versions/
 ├── app/
-│   ├── __init__.py
 │   ├── core/
-│   │   ├── config.py          # Application settings
-│   │   └── security.py         # Password hashing, JWT utilities
-│   ├── database.py             # Database connection and session
+│   │   ├── config.py           # Pydantic BaseSettings (.env)
+│   │   └── security.py         # Password hashing & JWT utilities
+│   ├── database.py             # SQLAlchemy engine, SessionLocal, Base, get_db
 │   ├── models/
-│   │   ├── user.py             # User model
-│   │   ├── apartment.py        # Apartment model
-│   │   ├── booking.py          # Booking model
-│   │   ├── loyalty.py          # Loyalty/Reward model
-│   │   └── payout.py           # Payout model
+│   │   ├── user.py             # User (guest/owner, loyalty, referrals)
+│   │   ├── apartment.py        # Property (apartment, hotel, lodge, guest_house)
+│   │   ├── room.py             # Room (multi-unit room categories)
+│   │   ├── booking.py          # Booking (online + walk-in POS bookings)
+│   │   ├── loyalty.py          # LoyaltyReward
+│   │   ├── payout.py           # Payout
+│   │   ├── review.py           # Review
+│   │   ├── review_image.py     # ReviewImage
+│   │   ├── apartment_image.py  # ApartmentImage
+│   │   ├── blocked_date.py     # BlockedDate
+│   │   └── wishlist.py         # Wishlist
 │   ├── routers/
-│   │   ├── auth.py             # Basic authentication
-│   │   ├── auth_enhanced.py    # Enhanced authentication with refresh tokens
-│   │   ├── apartments.py       # Apartment CRUD operations
-│   │   ├── bookings.py         # Booking management
-│   │   ├── loyalty.py          # Loyalty program endpoints
-│   │   ├── dashboard.py        # Owner dashboard analytics
-│   │   └── uploads.py          # File upload handling
-│   ├── schemas/
-│   │   ├── user.py             # User Pydantic schemas
-│   │   ├── apartment.py        # Apartment schemas
-│   │   ├── booking.py          # Booking schemas
-│   │   ├── loyalty.py          # Loyalty schemas
-│   │   ├── dashboard.py        # Dashboard schemas
-│   │   └── token.py            # Token schemas
+│   │   ├── auth_enhanced.py    # Auth, JWT refresh, user profile
+│   │   ├── apartments.py       # /api/properties (+ /api/apartments v1 alias)
+│   │   ├── rooms.py            # /api/rooms
+│   │   ├── bookings.py         # /api/bookings (online, walk-in, availability, QR verify)
+│   │   ├── availability.py     # /api/availability (owner date blocking)
+│   │   ├── loyalty.py          # /api/loyalty
+│   │   ├── dashboard.py        # /api/dashboard (analytics, payouts, CSV export)
+│   │   ├── reviews.py          # /api/reviews
+│   │   ├── wishlist.py         # /api/wishlist
+│   │   └── uploads.py          # /api/upload
+│   ├── schemas/                # Pydantic v2 schemas
 │   ├── services/
-│   │   ├── dashboard_service.py # Dashboard business logic
-│   │   └── loyalty_service.py  # Loyalty program logic
+│   │   ├── dashboard_service.py
+│   │   └── loyalty_service.py
 │   └── scripts/
-│       └── seed_demo_data.py   # Database seeding script
-├── tests/                      # Test files
-├── uploads/                     # Uploaded files directory
-├── main.py                      # FastAPI application entry point
-└── requirements.txt             # Python dependencies
+│       └── seed_demo_data.py   # Demo data seeder
+├── tests/                      # Pytest suites and test helpers
+├── uploads/                    # Uploaded static files (mounted at /static)
+├── alembic.ini
+├── main.py                     # FastAPI app entry point
+└── requirements.txt
 ```
 
 ## 🔌 API Endpoints
 
-### Authentication
-- `POST /auth/register` - Register a new user
-- `POST /auth/login` - Login and get access token
-- `POST /auth-enhanced/register` - Enhanced registration
-- `POST /auth-enhanced/login` - Enhanced login with refresh token
-- `POST /auth-enhanced/refresh` - Refresh access token
+All routes are served under the `/api` prefix:
 
-### Apartments
-- `GET /apartments` - List all apartments (with filters)
-- `GET /apartments/{id}` - Get apartment details
-- `POST /apartments` - Create new apartment (owner only)
-- `PUT /apartments/{id}` - Update apartment (owner only)
-- `DELETE /apartments/{id}` - Delete apartment (owner only)
-- `GET /apartments/availability/{id}` - Check apartment availability
+### Authentication (`/api/auth-enhanced`)
+- `POST /api/auth-enhanced/register` — Register a new user (`renter` or `owner`, optional `referral_code`)
+- `POST /api/auth-enhanced/login` — OAuth2 form login (returns access + refresh tokens)
+- `POST /api/auth-enhanced/simple-login` — JSON login (returns access + refresh tokens)
+- `POST /api/auth-enhanced/refresh` — Mint a new access token from a refresh token
+- `GET /api/auth-enhanced/me` — Get current authenticated user profile
+- `PUT /api/auth-enhanced/me` — Update current user's profile (`full_name`)
+- `POST /api/auth-enhanced/logout` — Logout endpoint
 
-### Bookings
-- `GET /bookings` - Get user's bookings
-- `POST /bookings` - Create a new booking
-- `GET /bookings/{id}` - Get booking details
-- `PUT /bookings/{id}/cancel` - Cancel a booking
+### Properties (`/api/properties` — legacy alias `/api/apartments`)
+- `GET /api/properties/` — List & filter properties (city, price range, capacity, bedrooms, `property_type`, `amenities`, map bounding box)
+- `GET /api/properties/me` — List properties owned by the authenticated owner
+- `GET /api/properties/{apartment_id}` — Get single property details
+- `POST /api/properties/` — Create property (owner only)
+- `PUT /api/properties/{apartment_id}` — Update property (owner only)
+- `DELETE /api/properties/{apartment_id}` — Delete property (owner only)
 
-### Loyalty
-- `GET /loyalty/rewards` - Get user's loyalty rewards
-- `GET /loyalty/points` - Get user's loyalty points
-- `POST /loyalty/redeem` - Redeem a reward
+### Rooms (`/api/rooms`)
+- `GET /api/rooms/property/{property_id}` — List available rooms for a property
+- `GET /api/rooms/my/property/{property_id}` — List all rooms for an owner's property
+- `GET /api/rooms/{room_id}` — Get room details
+- `POST /api/rooms/` — Create room type (property owner only)
+- `PUT /api/rooms/{room_id}` — Update room type (property owner only)
+- `DELETE /api/rooms/{room_id}` — Delete room type (property owner only)
 
-### Dashboard (Owner Only)
-- `GET /dashboard/stats` - Get owner statistics
-- `GET /dashboard/revenue` - Get revenue analytics
-- `GET /dashboard/payouts` - Get payout history
+### Bookings (`/api/bookings`)
+- `POST /api/bookings/` — Create online booking (supports `room_id` and `points_applied`)
+- `POST /api/bookings/walk-in` — Record walk-in POS booking (owner only)
+- `GET /api/bookings/` — List bookings (renter's own or owner's properties)
+- `GET /api/bookings/{booking_id}` — Get booking details (renter or property owner)
+- `PUT /api/bookings/{booking_id}` — Update booking status
+- `DELETE /api/bookings/{booking_id}` — Cancel/delete booking (renter only)
+- `GET /api/bookings/apartment/{apartment_id}/availability` — Check property availability & price
+- `GET /api/bookings/room/{room_id}/availability` — Check room-type unit availability & price
+- `GET /api/bookings/property/{property_id}/booked-dates` — Public calendar ranges of booked dates
+- `GET /api/bookings/user/{user_id}/bookings` — Get bookings for a specific user
+- `GET /api/bookings/owner/{owner_id}/bookings` — Get bookings across an owner's properties
+- `GET /api/bookings/verify/{booking_id}` — Public QR receipt booking verification
 
-### Uploads
-- `POST /upload/image` - Upload an image (authenticated users)
+### Availability / Blocked Dates (`/api/availability`)
+- `POST /api/availability/block` — Block a date range on an owned property
+- `GET /api/availability/{apartment_id}` — List blocked dates for a property
+- `DELETE /api/availability/{block_id}` — Remove a blocked date entry
+
+### Loyalty (`/api/loyalty`)
+- `GET /api/loyalty/tiers` — Public loyalty tier definitions
+- `GET /api/loyalty/users/{user_id}/status` — Get user loyalty status & tier
+- `GET /api/loyalty/users/{user_id}/rewards` — List user rewards
+- `POST /api/loyalty/rewards/redeem` — Apply a reward to a booking
+- `PUT /api/loyalty/bookings/{booking_id}/complete` — Mark a booking completed and award points/rewards
+
+### Dashboard & Payouts (`/api/dashboard`, Owner Only)
+- `GET /api/dashboard/owners/{owner_id}/overview` — Revenue, ADR, RevPAR, occupancy trends, recent bookings, top properties
+- `GET /api/dashboard/owners/{owner_id}/payouts` — List owner payout history
+- `POST /api/dashboard/owners/{owner_id}/payouts/request` — Submit a payout request
+- `GET /api/dashboard/owners/{owner_id}/analytics/export-csv` — Export financial report as CSV
+
+### Reviews, Wishlist & Uploads
+- `POST /api/reviews/` — Create verified guest review (with optional `image_urls`)
+- `GET /api/reviews/apartment/{apartment_id}` — List reviews for a property
+- `GET /api/wishlist/` — List current user's wishlist
+- `POST /api/wishlist/` — Add property to wishlist
+- `DELETE /api/wishlist/{apartment_id}` — Remove property from wishlist
+- `POST /api/upload/images` — Upload an image file (authenticated users; static files mounted at `/static`)
 
 ## 🔐 Authentication
 
-The API uses JWT (JSON Web Tokens) for authentication. Include the token in the Authorization header:
+Include the JWT access token in the `Authorization` header:
 
 ```
-Authorization: Bearer <your-token>
+Authorization: Bearer <your-access-token>
 ```
-
-## 🗄️ Database
-
-The application uses SQLAlchemy ORM and supports:
-- **SQLite** (default) - For development
-- **PostgreSQL** - For production (configure via `DATABASE_URL`)
-
-Database tables are automatically created on startup via `Base.metadata.create_all()`.
-
-### Database Models
-
-- **User** - User accounts (guests and owners)
-- **Apartment** - Property listings
-- **Booking** - Reservation records
-- **LoyaltyReward** - Loyalty program rewards
-- **Payout** - Owner payout records
 
 ## 🧪 Testing
 
-Test files are located in the `tests/` directory. Run tests using pytest or your preferred testing framework.
-
-Example test files:
-- `test_auth.py` - Authentication tests
-- `test_loyalty.py` - Loyalty program tests
-- `test_availability_fix.py` - Availability checking tests
-
-## 📦 Dependencies
-
-Key dependencies:
-- **fastapi** - Web framework
-- **uvicorn** - ASGI server
-- **sqlalchemy** - ORM
-- **pydantic** - Data validation
-- **python-jose** - JWT handling
-- **passlib** - Password hashing
-- **bcrypt** - Password hashing algorithm
-- **python-multipart** - File uploads
-- **psycopg2-binary** - PostgreSQL adapter
-
-See `requirements.txt` for the complete list.
-
-## 🔧 Configuration
-
-Configuration is managed through:
-1. Environment variables (`.env` file)
-2. `app/core/config.py` - Settings class with defaults
-
-### Environment Variables
-
-- `DATABASE_URL` - Database connection string
-- `SECRET_KEY` - JWT secret key (change in production!)
-- `ALGORITHM` - JWT algorithm (default: HS256)
-- `ACCESS_TOKEN_EXPIRE_MINUTES` - Token expiration (default: 30)
-- `BCRYPT_ROUNDS` - Password hashing rounds (default: 12)
-
-## 🚀 Deployment
-
-### Production Considerations
-
-1. **Change SECRET_KEY** - Use a strong, random secret key
-2. **Use PostgreSQL** - Switch from SQLite to PostgreSQL
-3. **Set up CORS** - Update allowed origins in `main.py`
-4. **Environment variables** - Use secure environment variable management
-5. **Static files** - Configure proper static file serving
-6. **HTTPS** - Use HTTPS in production
-
-### Running with Gunicorn
+Run the pytest suites from `backend/`:
 
 ```bash
-gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker
+pytest tests/test_room_model.py tests/test_rooms_router.py tests/test_phase2_bookings.py tests/test_api_authorization.py
 ```
 
 ## 📝 Seeding Demo Data
-
-To seed the database with demo data:
 
 ```bash
 python -m app.scripts.seed_demo_data
 ```
 
-## 🐛 Debugging
-
-- Check logs in the console output
-- Use FastAPI's interactive API docs at `/docs`
-- Enable debug mode with `--reload` flag in uvicorn
-
 ## 📄 License
 
-MIT License - see the main [LICENSE](../LICENSE) file for details.
-
-
+MIT License — see [LICENSE](../LICENSE).
